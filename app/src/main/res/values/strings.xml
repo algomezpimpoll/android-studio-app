@@ -17,4 +17,7 @@
     <string name="help_button">Manual de usuario</string>
     <string name="help_title">Manual de usuario</string>
     <string name="help_text">Cómo jugar\n\n1. Responde a las 5 preguntas del juego.\n2. Cada pregunta tiene cuatro opciones y solo una es correcta.\n3. Acierto: suma 3 puntos y suena un sonido de confirmación.\n4. Fallo: resta 2 puntos y suena un sonido de error. Puedes continuar o empezar de nuevo.\n5. Al terminar se muestra tu puntuación y puedes iniciar una nueva partida.\n\nTipos de pregunta: botones de opción, lista, desplegable e imágenes.\n\nEl botón Empezar de nuevo reinicia la partida en cualquier momento.</string>
+    <string name="lives">Vidas</string>
+    <string name="streak">Racha</string>
+    <string name="correct_answer_bonus">¡Correcto! +%1$d puntos (racha x%2$d)</string>
 </resources>

@@ -27,15 +27,20 @@ public class MainActivity extends AppCompatActivity {
 
     private static final int CORRECT_POINTS = 3;
     private static final int WRONG_POINTS = 2;
+    private static final int INITIAL_LIVES = 3;
 
     private static final String STATE_INDEX = "current_index";
     private static final String STATE_SCORE = "score";
     private static final String STATE_WRONG = "wrong_screen_showing";
+    private static final String STATE_LIVES = "lives";
+    private static final String STATE_STREAK = "streak";
 
     private List<Question> questions;
     private int currentIndex;
     private int score;
     private boolean wrongScreenShowing;
+    private int lives = INITIAL_LIVES;
+    private int streak;
     private SoundPool soundPool;
     private int correctSound;
     private int wrongSound;
@@ -49,6 +54,8 @@ public class MainActivity extends AppCompatActivity {
             currentIndex = savedInstanceState.getInt(STATE_INDEX);
             score = savedInstanceState.getInt(STATE_SCORE);
             wrongScreenShowing = savedInstanceState.getBoolean(STATE_WRONG);
+            lives = savedInstanceState.getInt(STATE_LIVES);
+            streak = savedInstanceState.getInt(STATE_STREAK);
         }
 
         soundPool = new SoundPool.Builder().setMaxStreams(1).build();
@@ -74,6 +81,8 @@ public class MainActivity extends AppCompatActivity {
         outState.putInt(STATE_INDEX, currentIndex);
         outState.putInt(STATE_SCORE, score);
         outState.putBoolean(STATE_WRONG, wrongScreenShowing);
+        outState.putInt(STATE_LIVES, lives);
+        outState.putInt(STATE_STREAK, streak);
     }
 
     @Override
@@ -99,8 +108,8 @@ public class MainActivity extends AppCompatActivity {
         TextView tvProgress = findViewById(R.id.tvProgress);
         TextView tvScore = findViewById(R.id.tvScore);
         TextView tvQuestion = findViewById(R.id.tvQuestion);
-        tvProgress.setText(getString(R.string.progress) + " " + (currentIndex + 1) + "/" + questions.size());
-        tvScore.setText(getString(R.string.score) + ": " + score);
+        tvProgress.setText(getString(R.string.progress) + " " + (currentIndex + 1) + "/" + questions.size() + " · " + getString(R.string.lives) + ": " + lives);
+        tvScore.setText(getString(R.string.score) + ": " + score + " · " + getString(R.string.streak) + ": " + streak);
         tvQuestion.setText(question.getText());
 
         if (question.hasImage()) {
@@ -155,6 +164,8 @@ public class MainActivity extends AppCompatActivity {
     private void showWrongScreen() {
         wrongScreenShowing = true;
         setLayout(R.layout.activity_main_wrong);
+        TextView tvWrongMessage = findViewById(R.id.tvWrongMessage);
+        tvWrongMessage.setText(getString(R.string.wrong_message) + "\n" + getString(R.string.lives) + ": " + lives);
     }
 
     public void onOptionClicked(View view) {
@@ -179,6 +190,8 @@ public class MainActivity extends AppCompatActivity {
         wrongScreenShowing = false;
         currentIndex = 0;
         score = 0;
+        lives = INITIAL_LIVES;
+        streak = 0;
         showQuestion();
     }
 
@@ -188,14 +201,26 @@ public class MainActivity extends AppCompatActivity {
 
     private void checkAnswer(int selection) {
         if (selection == questions.get(currentIndex).getCorrectIndex()) {
-            score += CORRECT_POINTS;
+            streak++;
+            int bonus = streak - 1;
+            score += CORRECT_POINTS + bonus;
             soundPool.play(correctSound, 1.0f, 1.0f, 1, 0, 1.0f);
-            Toast.makeText(this, R.string.correct_answer, Toast.LENGTH_SHORT).show();
+            if (bonus > 0) {
+                Toast.makeText(this, getString(R.string.correct_answer_bonus, CORRECT_POINTS + bonus, streak), Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(this, R.string.correct_answer, Toast.LENGTH_SHORT).show();
+            }
             nextQuestion();
         } else {
+            streak = 0;
+            lives--;
             score -= WRONG_POINTS;
             soundPool.play(wrongSound, 1.0f, 1.0f, 1, 0, 1.0f);
-            showWrongScreen();
+            if (lives > 0) {
+                showWrongScreen();
+            } else {
+                finishGame();
+            }
         }
     }
 
@@ -208,10 +233,15 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private int getMaxScore() {
+        int total = questions.size();
+        return total * CORRECT_POINTS + total * (total - 1) / 2;
+    }
+
     private void finishGame() {
         Intent intent = new Intent(this, ResultActivity.class);
         intent.putExtra(ResultActivity.EXTRA_SCORE, score);
-        intent.putExtra(ResultActivity.EXTRA_MAX_SCORE, questions.size() * CORRECT_POINTS);
+        intent.putExtra(ResultActivity.EXTRA_MAX_SCORE, getMaxScore());
         startActivity(intent);
         finish();
     }
